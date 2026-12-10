@@ -287,12 +287,17 @@ Project creado el 2026-12-10: [AI Assistant — MVP fase 1](https://github.com/u
 - **Labels:** `tipo:épica`, `tipo:historia`, `tipo:tarea`, `tipo:bug`, `tipo:spike`; `área:producto`, `área:requisitos`, `área:arquitectura`, `área:seguridad`, `área:desarrollo`, `área:qa`; `rubro:común`, `rubro:gastronomía`, `rubro:turnos`.
 - **Milestones del repo:** M0 a M4.
 - **Campos del Project:**
-  - Estado: Backlog · Refinamiento · Ready · En curso · En revisión · QA / Security · Hecho · Bloqueado
+  - Status (columnas del tablero, definidas por el propietario, DEC-0004): **To Do · In Progress · Done · Review · Approved**. Reemplaza al campo Estado que proponía la versión aprobada en DEC-0003 (Backlog · Refinamiento · Ready · En curso · En revisión · QA / Security · Hecho · Bloqueado).
   - Prioridad: P0 · P1 · P2
   - Tamaño: XS · S · M · L · XL
   - Hito: M0 · M1 · M2 · M3 · M4
   - Épica (texto o vínculo padre)
 - **Vistas:** Tablero por estado (tipo Trello), Backlog en tabla agrupado por épica y ordenado por prioridad, Roadmap por hito.
+- **Quién mueve cada columna (DEC-0004):**
+  - Claude (coordinador y agentes) solo mueve tickets entre **To Do**, **In Progress** y **Done**.
+  - **Review** y **Approved** son exclusivas del propietario. Claude nunca mueve un ticket a esas columnas ni lo saca de ellas.
+  - Un ticket pasa a **Done** cuando cumple la Definition of Done y su PR o entregable está listo para revisión del propietario. Done no significa aprobado: la aprobación la expresa el propietario al moverlo a Approved.
+  - Si un ticket que está en Review o Approved necesita más trabajo, Claude no lo mueve: avisa al propietario y él decide.
 - **Definition of Ready:** criterios de aceptación escritos, dependencias identificadas, requisito o ADR aprobado si aplica.
 - **Definition of Done:** criterios de aceptación cumplidos, pruebas ejecutadas con evidencia, veredicto de QA (y de Security si toca datos, permisos, IA o integraciones), documentación actualizada.
 

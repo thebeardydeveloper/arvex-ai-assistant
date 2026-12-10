@@ -100,6 +100,21 @@ Puntos de aprobación del propietario: al cerrar el paso 1 si cambia alcance o p
 - Estados de documentos y requisitos: `Borrador` → `Propuesto` → `Aprobado` / `Rechazado` / `Reemplazado`. Solo el propietario aprueba.
 - Cuando una decisión cambia, identificar qué documentos, requisitos, diseños o implementaciones quedan afectados y no sobrescribir antecedentes sin dejar registro.
 
+### Tablero del proyecto (GitHub Project)
+
+Backlog y seguimiento en el [GitHub Project "AI Assistant — MVP fase 1"](https://github.com/users/thebeardydeveloper/projects/5). Columnas del campo Status, definidas por el propietario (DEC-0004):
+
+| Columna | Quién la mueve | Significado |
+| :- | :- | :- |
+| To Do | Claude | Pendiente |
+| In Progress | Claude | En trabajo |
+| Done | Claude | Cumple la Definition of Done y está listo para revisión del propietario. No significa aprobado. |
+| Review | **Solo el propietario** | En revisión del propietario |
+| Approved | **Solo el propietario** | Aprobado por el propietario |
+
+- Claude (coordinador y cualquier agente) solo mueve tickets entre To Do, In Progress y Done. Nunca mueve un ticket hacia Review o Approved ni lo saca de esas columnas; si un ticket en esas columnas necesita más trabajo, avisa al propietario.
+- La Definition of Ready y la Definition of Done están en `docs/product/plan-mvp-fase-1.md` §10.
+
 ## Limitaciones conocidas de la configuración
 
 - El hook de rutas cubre Write, Edit y NotebookEdit. **No intercepta archivos escritos mediante Bash.** Solo `development-engineer` y `qa-engineer` tienen Bash; para ellos el límite de rutas se refuerza con instrucciones y con la revisión del coordinador.
