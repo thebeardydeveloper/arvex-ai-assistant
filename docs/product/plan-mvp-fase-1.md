@@ -1,10 +1,10 @@
 # Plan del MVP — Fase 1
 
-- **Estado:** Propuesto (pendiente de aprobación del propietario)
+- **Estado:** Aprobado por el propietario el 2026-12-10 (DEC-0003)
 - **Fecha:** 2026-12-10
 - **Autor:** coordinador, con las perspectivas de producto, análisis, arquitectura, seguridad y QA
 - **Fuentes:** `docs/product/vision.md` (§9 MVP), `docs/governance/working-agreement.md`, `docs/decisions/decision-log.md` (DEC-0001, DEC-0002)
-- **Aprobación:** pendiente. Hasta que el propietario lo apruebe, nada de este documento es requisito ni decisión.
+- **Aprobación:** propietario, 2026-12-10, registrada como DEC-0003. Aprobar el plan no aprueba stack, proveedores ni modelos: cada ADR de M0 requiere su propia aprobación.
 
 > Convención del documento: **[Hecho]** sale de un documento aprobado; **[Supuesto]** es algo que asumimos para avanzar y puede ser falso; **[Propuesta]** requiere aprobación; **[Pregunta]** necesita respuesta del propietario.
 
@@ -72,7 +72,7 @@ Respuestas de P1 a P5 dadas por el propietario el 2026-12-10 en el hilo del proy
 | P4 | ¿Quién desarrolla? | **Los agentes de Claude Code; el propietario supervisa.** | El cuello de botella pasa a ser la revisión y aprobación del propietario, no la escritura de código. Pesan más las pruebas automatizadas, la CI y los veredictos de QA/Security como filtro previo. Se recalibra §8. |
 | P5 | ¿Presupuesto mensual para IA e infraestructura? | **Todavía sin decidir.** | Bloquea fijar límites de consumo y cerrar el ADR de modelos de IA (US-011). Se necesita al menos un rango antes de terminar M0; el ADR presentará costos estimados por escenario para ayudar a decidirlo. |
 | P6 | ¿Rubro piloto principal? | Implícito en P1: **ambos**. | Reservas y turnos sirven a la estética y a las reservas de la pizzería; pedidos (M3) es específico de la pizzería. |
-| P7 | ¿Aprobás la estrategia técnica de §6 como base para los ADR? | Pendiente. | Recomendación: sí, como punto de partida; cada ADR vuelve para tu aprobación. |
+| P7 | ¿Aprobás la estrategia técnica de §6 como base para los ADR? | **Sí**, como punto de partida. | Cada ADR vuelve para aprobación del propietario. |
 
 ## 5. Hitos
 
