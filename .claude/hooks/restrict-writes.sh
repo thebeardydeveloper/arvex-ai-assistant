@@ -69,8 +69,20 @@ case "$target" in
   /*) abs="$target" ;;
   *)  abs="$project_dir/$target" ;;
 esac
-abs="$(realpath -m -- "$abs" 2>/dev/null)" || block "no se pudo normalizar la ruta '$target'."
-root="$(realpath -m -- "$project_dir" 2>/dev/null)" || block "no se pudo normalizar la raíz del proyecto."
+# `realpath -m` existe solo en GNU coreutils (no en macOS); si falla, se usa python3.
+normalize_path() {
+  local out
+  if out="$(realpath -m -- "$1" 2>/dev/null)" && [ -n "$out" ]; then
+    printf '%s' "$out"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -I -c 'import os, sys; sys.stdout.write(os.path.realpath(sys.argv[1]))' "$1" 2>/dev/null
+  else
+    return 1
+  fi
+}
+
+abs="$(normalize_path "$abs")" && [ -n "$abs" ] || block "no se pudo normalizar la ruta '$target'."
+root="$(normalize_path "$project_dir")" && [ -n "$root" ] || block "no se pudo normalizar la raíz del proyecto."
 
 case "$abs" in
   "$root"/*) rel="${abs#"$root"/}" ;;
