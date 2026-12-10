@@ -32,7 +32,7 @@ Hay tres caminos. Cambian los pasos, el tiempo y el ADR-0003 (directo vs BSP).
 
 Si preferís velocidad sobre todo, el camino A permite tener un piloto conversando sin App Review. Se puede empezar por A y pasar a B después, pero un número que ya está activo en la Cloud API **no se puede convertir a coexistencia** **[Hecho]**: si vas por A, que sea un número que no pensás usar en la app.
 
-**[Pregunta] para vos:** ¿la pizzería y la estética atienden hoy por WhatsApp Business en el celular, con el número que conocen sus clientes? ¿Querés conservar ese número?
+**Decisión (DEC-0005, 2026-12-10):** el número es configurable por negocio. Cada organización conecta el suyo desde su cuenta, con coexistencia o con un número nuevo, mediante Embedded Signup. Por eso la plataforma tiene que ser **Tech Provider**, y la verificación del negocio de la plataforma pasa a ser el camino crítico. Los datos de la pizzería y la estética se cargan cuando estén disponibles.
 
 ## 3. Pasos comunes a cualquier camino (podés empezar hoy)
 
