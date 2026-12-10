@@ -281,7 +281,7 @@ Formato: épicas (`EP-nn`) con historias (`US-nnn`). Prioridad: **P0** corte pil
 
 ## 10. Estructura del GitHub Project
 
-**[Propuesta]** Un Project (v2) a nivel de usuario, vinculado al repositorio, con estructura tipo Jira/Trello.
+Project creado el 2026-12-10: [AI Assistant — MVP fase 1](https://github.com/users/thebeardydeveloper/projects/5), a nivel de usuario y vinculado al repositorio, con estructura tipo Jira/Trello. Issues #3 a #96 del repositorio. El hito se lleva con el campo Milestone nativo.
 
 - **Ítems:** cada épica e historia es un issue del repositorio. Las historias se vinculan a su épica como sub-issues. Las tareas técnicas se crean como sub-issues de la historia cuando pasa a Ready.
 - **Labels:** `tipo:épica`, `tipo:historia`, `tipo:tarea`, `tipo:bug`, `tipo:spike`; `área:producto`, `área:requisitos`, `área:arquitectura`, `área:seguridad`, `área:desarrollo`, `área:qa`; `rubro:común`, `rubro:gastronomía`, `rubro:turnos`.
