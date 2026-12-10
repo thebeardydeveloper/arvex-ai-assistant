@@ -6,7 +6,8 @@
 - **Aprobación:** pendiente (solo el propietario aprueba; el coordinador lo registra en `docs/decisions/decision-log.md`)
 - **Requisitos relacionados:** US-012 (hito M0). Implementan: US-050 (canal WhatsApp), US-052 (plantillas), US-063, US-153 (medición de consumo). No hay `REQ-*` aprobados todavía.
 - **Decisiones vigentes aplicadas:** DEC-0003 (canal inicial WhatsApp), DEC-0005 (número configurable por negocio vía Embedded Signup, coexistencia o número nuevo).
-- **Dependencias con otros ADR:** ADR-0001 (propuesto: Fastify `api` + `worker`, pg-boss, RLS), ADR-0004 (hosting y secretos), ADR-0002 (modelos de IA; solo por el costo total por conversación).
+- **Dependencias con otros ADR:** ADR-0001 (propuesto: Fastify `api` + `worker`, pg-boss, RLS, ruteo de canal en `platform.channel_routes`), ADR-0004 (hosting y secretos), ADR-0002 (modelos de IA; solo por el costo total por conversación).
+- **Historial de cambios:** 2026-12-10, versión inicial · 2026-12-10, se alinea el ruteo de webhooks con ADR-0001 corregido por SEC-002/C3: `platform.channel_routes`, `resolve_channel_route` y resolución por `entry`. Sigue en estado Propuesto.
 
 > Convención: **[Hecho]** verificado en documento aprobado o fuente citada (consultada el 2026-12-10) · **[Supuesto]** asumido para avanzar · **[Propuesta]** requiere aprobación · **[Pregunta]** decide el propietario.
 
@@ -93,16 +94,22 @@ sequenceDiagram
   alt firma inválida
     API-->>Meta: 401 y métrica, sin persistir el cuerpo
   else firma válida
-    API->>DB: INSERT evento (clave única del proveedor) + encolar job, misma transacción
-    API-->>Meta: 200 rápido
-    W->>DB: resolver phone_number_id → organization_id (función SECURITY DEFINER acotada)
-    W->>W: procesar en transacción con el tenant (RLS)
+    loop por cada entry/change del lote
+      API->>DB: platform.resolve_channel_route(provider, phone_number_id) → organization_id
+      alt ruta activa
+        API->>DB: transacción con el tenant (RLS): INSERT evento (clave única) + encolar job
+      else sin ruta
+        API->>API: registrar solo IDs y tipo, métrica y alerta, descartar
+      end
+    end
+    API-->>Meta: 200 si todas las entradas quedaron persistidas o descartadas; 5xx si alguna falló
+    W->>W: procesar el job en transacción con su tenant (RLS)
   end
 ```
 
 **Contratos y reglas [Propuesta]:**
 
-1. **Un webhook por app de Meta y por entorno.** Meta entrega los eventos de todos los clientes a la URL de la app. El ruteo a la organización se hace por `phone_number_id` / `waba_id`, con una función `SECURITY DEFINER` acotada y auditada (patrón de ADR-0001). Un `phone_number_id` desconocido se descarta con métrica y alerta, nunca se asigna por defecto.
+1. **Un webhook por app de Meta y por entorno.** Meta entrega los eventos de todos los clientes a la URL de la app, en lotes de hasta 1000 actualizaciones. La API separa el lote y **resuelve el tenant por cada `entry`/`change`** con `platform.resolve_channel_route(provider, phone_number_id)`, sobre la tabla de plataforma `platform.channel_routes`. Es el diseño de ADR-0001, "Ruteo de canal sin contexto de tenant", y la condición C3 de la revisión de seguridad (SEC-002). Cada entrada se persiste y encola en su propia transacción con su `organization_id`. Un `phone_number_id` desconocido se registra sin contenido, con métrica y alerta, y se descarta: nunca se asigna a un tenant por defecto. Si alguna entrada falla, se responde 5xx y Meta reintenta; la deduplicación (regla 3) evita duplicados.
 2. **Verificación de firma antes de parsear**, sobre el cuerpo crudo, con el app secret del entorno. El `GET` de verificación compara el verify token en tiempo constante. Ningún log contiene el cuerpo del webhook (datos personales); se registran IDs y tipos de evento.
 3. **Idempotencia de entrada:** clave única por evento (ID del mensaje `wamid` para mensajes; `wamid` + estado para estados; ID de evento para `account_update`). Meta puede reintentar y duplicar: el insert duplicado se ignora y se responde 200.
 4. **Envío idempotente:** cada mensaje saliente se crea primero como registro propio (`outbound_message` con su ID) y se envía desde un job. Se guarda el `wamid` devuelto. Los reintentos usan backoff con tope y solo ante errores transitorios; un error permanente marca el mensaje como fallido y avisa en la bandeja. El texto que confirma una acción al cliente sale del resultado real de la herramienta (plan §7.1).
@@ -117,8 +124,9 @@ sequenceDiagram
 
 | Tabla | Campos clave | Notas |
 | :- | :- | :- |
-| `whatsapp_connections` | `id`, `organization_id`, `branch_id` (opcional), `waba_id`, `phone_number_id` (único global), `display_phone_number`, `mode` (`coexistence` · `cloud_only`), `status` (`pending` · `active` · `disconnected` · `error`), `token_ciphertext`, `token_key_version`, `connected_at`, `disconnected_at` | RLS por `organization_id`. `phone_number_id` único entre todas las organizaciones: un número no puede quedar en dos tenants |
-| `channel_inbound_events` | `id`, `provider_event_key` (único), `organization_id` (nulo hasta resolver), `type`, `received_at`, `processed_at`, `payload` cifrado o con retención corta | Retención a definir en US-021 |
+| `platform.channel_routes` (definida en ADR-0001) | `provider`, `waba_id`, `phone_number_id`, `organization_id`, `channel_account_id` (→ `whatsapp_connections.id`), `status` | Tabla de plataforma, sin datos personales ni tokens. `UNIQUE (provider, phone_number_id)` y `UNIQUE (provider, waba_id)` globales: un número no puede quedar en dos tenants. Sin RLS y sin privilegios para `app_runtime`; se lee solo con `resolve_channel_route` y se escribe solo con las funciones de alta y baja, desde el flujo verificado de SEC-003 (C5) |
+| `whatsapp_connections` | `id`, `organization_id`, `branch_id` (opcional), `waba_id`, `phone_number_id`, `display_phone_number`, `mode` (`coexistence` · `cloud_only`), `status` (`pending` · `active` · `disconnected` · `error`), `token_ciphertext`, `token_key_version`, `connected_at`, `disconnected_at` | RLS por `organization_id`. Datos del tenant; la unicidad global vive en `platform.channel_routes`. El alta crea la conexión y la ruta en la misma transacción; la baja desactiva ambas |
+| `channel_inbound_events` | `id`, `organization_id` (no nulo: se resuelve antes de persistir), `provider_event_key` (único), `type`, `received_at`, `processed_at`, `payload` cifrado o con retención corta | RLS por `organization_id`. Retención a definir en US-021 |
 | `outbound_messages` | `id`, `organization_id`, `conversation_id`, `wamid`, `status`, `category`, `billable`, `attempts`, `last_error_code` | Idempotencia de envío y medición |
 
 **Tokens por organización [Propuesta]:**
@@ -151,7 +159,7 @@ sequenceDiagram
 
 - Webhooks falsificados: firma HMAC obligatoria sobre el cuerpo crudo; endpoint sin otra autenticación; rate limit por IP como defensa adicional.
 - Business tokens: cifrados en reposo, sin logs, acceso solo desde `channels`; borrado al desconectar. Riesgo principal: la clave maestra en variables de entorno del PaaS (ver ADR-0004).
-- Confusión de tenant: `phone_number_id` único global; resolución en función acotada; pruebas de aislamiento con eventos de dos organizaciones.
+- Confusión de tenant: `phone_number_id` y `waba_id` únicos globales en `platform.channel_routes`; resolución por entrada con `platform.resolve_channel_route`, una función con dueño dedicado sin bypass, `search_path` fijo y sin `EXECUTE` para `PUBLIC` (ADR-0001, C3/SEC-002); prueba con un lote sintético de entradas de dos organizaciones.
 - Prompt injection: todo mensaje entrante, incluidos `history` y `smb_message_echoes`, es contenido no confiable.
 - Embedded Signup: validar en el servidor que el `waba_id`/`phone_number_id` recibidos pertenecen a la sesión del usuario autenticado que inició el alta (estado firmado y de un solo uso), para que nadie pueda asociar un número ajeno a su organización.
 - Privacidad: el historial de 180 días y los contactos no se importan por defecto.

@@ -6,6 +6,10 @@
 - **Aprobación:** pendiente (solo el propietario aprueba; el coordinador lo registra en `docs/decisions/decision-log.md`)
 - **Requisitos relacionados:** US-010 (hito M0). No hay `REQ-*` aprobados todavía; se apoya en `docs/product/plan-mvp-fase-1.md` §3, §6, §7 y §8 (DEC-0003).
 - **Dependencias con otros ADR:** ADR-0002 (proveedor de modelos de IA), ADR-0003 (WhatsApp directo vs BSP), ADR-0004 (hosting, ubicación de datos y entornos). Ver §"Dependencias".
+- **Revisión de seguridad:** [`docs/security/2026-12-10-revision-adr-0001.md`](../../security/2026-12-10-revision-adr-0001.md), veredicto "Aprobado con condiciones" (C1–C8).
+- **Historial de cambios:**
+  - 2026-12-10 — Versión inicial (Propuesto).
+  - 2026-12-10 — Corrección por SEC-002: se reemplaza el ruteo de webhooks con funciones `SECURITY DEFINER` cuyo dueño era `app_migrator` (no funciona con `FORCE RLS`) por una tabla de ruteo de plataforma con un rol dueño dedicado, sin bypass, y resolución del tenant por cada `entry`. Se agregan referencias a las condiciones C2, C3 y C8 y el enlace a la revisión. Sigue en estado Propuesto.
 
 > Convención: **[Hecho]** verificado en documento aprobado o fuente citada · **[Supuesto]** asumido para avanzar · **[Propuesta]** requiere aprobación · **[Pregunta]** decide el propietario.
 
@@ -157,7 +161,14 @@ flowchart LR
 ### Acceso a datos, aislamiento y migraciones
 
 - **Tenant en cada transacción.** Toda operación de negocio corre dentro de una transacción abierta por `platform/db` que ejecuta `set_config('app.organization_id', <id>, true)` (equivale a `SET LOCAL`, vale solo para esa transacción). Las políticas RLS comparan `organization_id` con ese valor. Si el valor no está seteado, la política no devuelve filas (falla cerrada).
-- **Roles de base [Propuesta]:** `app_migrator` (dueño del esquema, solo para migraciones), `app_runtime` (sin `BYPASSRLS`, sin ser dueño de las tablas) para API y worker. Tablas con `ENABLE` y `FORCE ROW LEVEL SECURITY`. Las operaciones de plataforma que cruzan organizaciones (p. ej. resolver a qué organización pertenece un número de WhatsApp entrante) usan funciones `SECURITY DEFINER` acotadas y auditadas, no un rol con bypass.
+- **Roles de base [Propuesta]:** `app_migrator` (dueño del esquema, solo para migraciones), `app_runtime` (sin `BYPASSRLS`, sin ser dueño de las tablas) para API y worker, y `app_routing_owner` (`NOLOGIN`, ver abajo). Ningún rol de la aplicación es superusuario ni tiene `BYPASSRLS`. Tablas de negocio con `ENABLE` y `FORCE ROW LEVEL SECURITY`. La línea base de roles y RLS, con sus pruebas de catálogo en CI, es la **condición C2** de la revisión de seguridad (SEC-005): se cumple antes de mergear la primera migración con tablas de negocio.
+- **Ruteo de canal sin contexto de tenant [Propuesta, corregida el 2026-12-10 por SEC-002; condición C3]:** la única operación que necesita cruzar organizaciones es resolver a qué organización pertenece un evento entrante de un canal (p. ej. un `phone_number_id` de WhatsApp). El diseño anterior (función `SECURITY DEFINER` cuyo dueño era `app_migrator`) no funciona: con `FORCE ROW LEVEL SECURITY` el dueño también queda sujeto a RLS, y las "correcciones" obvias (dar `BYPASSRLS`, quitar `FORCE`, usar un superusuario) amplían el bypass. Se adopta la opción a) de la revisión:
+  1. **Tabla de plataforma** `platform.channel_routes` (`provider`, `waba_id`, `phone_number_id`, `organization_id`, `channel_account_id`, `status`), **sin datos personales ni tokens**, con `UNIQUE (provider, phone_number_id)` y `UNIQUE (provider, waba_id)` globales. No tiene RLS y figura en la allowlist versionada de la prueba de catálogo de C2. `app_runtime` **no tiene ningún privilegio** sobre ella.
+  2. **Rol dueño dedicado** `app_routing_owner`: `NOLOGIN`, sin `BYPASSRLS`, con privilegios solo sobre `platform.channel_routes` (`SELECT`; `INSERT`/`UPDATE` para las funciones de alta y baja). `app_migrator` crea las funciones y les asigna ese dueño con `ALTER FUNCTION ... OWNER TO app_routing_owner`, para lo que necesita membresía en ese rol **[Supuesto: verificar la configuración de membresía en PostgreSQL 18 y en el servicio administrado durante el spike de M1]**.
+  3. **Funciones:** `platform.resolve_channel_route(provider, phone_number_id)` es `SECURITY DEFINER`, `STABLE`, con `SET search_path = pg_catalog, platform, pg_temp` y nombres totalmente calificados. Recibe solo esos parámetros y devuelve solo `organization_id` y `channel_account_id` de una ruta activa. Las altas y bajas de rutas usan funciones `SECURITY DEFINER` análogas, invocadas solo desde el flujo de alta verificado en servidor (SEC-003, condición C5). En la **misma transacción** de la migración que las crea: `REVOKE ALL ON FUNCTION ... FROM PUBLIC` y `GRANT EXECUTE ... TO app_runtime`.
+  4. **Resolución por cada `entry` del lote:** Meta puede agrupar hasta 1000 actualizaciones en un POST, y cada `entry`/`change` trae su propia cuenta. La API separa el lote y resuelve el tenant **por entrada**. Cada entrada se persiste y encola en su propia transacción con su `organization_id`. Una entrada sin ruta conocida se registra sin contenido (solo IDs y tipo), con métrica y alerta, y se descarta: nunca se asigna a un tenant por defecto. Recién cuando todas las entradas quedaron persistidas o descartadas se responde 200. Si alguna falla, se responde 5xx: Meta reintenta y la deduplicación evita duplicados.
+  - **Alternativa descartada:** opción b) de la revisión (RLS en la tabla de ruteo con una política `TO app_routing_owner USING (true)` y `FORCE`). Es equivalente en seguridad, pero agrega una política especial que la prueba de catálogo tendría que tratar como excepción. Con a), la regla es más simple: la tabla no es accesible para `app_runtime` y la única vía es la función.
+  - **Verificación (C3):** pruebas de catálogo en CI (ningún rol de login con `rolsuper` o `rolbypassrls`; funciones `SECURITY DEFINER` con `search_path` fijado en `proconfig`, dueño sin bypass y sin `EXECUTE` para `PUBLIC`); `app_runtime` no puede hacer `SELECT` directo sobre `platform.channel_routes`; un lote sintético con entradas de dos organizaciones genera un evento por entrada con su organización; una entrada con `phone_number_id` desconocido no genera eventos de negocio.
 - **Doble control.** La aplicación también filtra por `organization_id` y verifica permisos jerárquicos (organización → empresa → marca → sucursal → departamento) en el servidor. RLS es la red de seguridad, no el único control.
 - **Concurrencia de reservas.** Se resuelve en la base: constraint de exclusión sobre rangos de tiempo por recurso (`EXCLUDE USING gist`, extensión `btree_gist`) o bloqueo de fila del recurso, según defina US-014/US-095. La elección del acceso a datos tiene que permitir escribir ese SQL sin pelear con la herramienta.
 - **Por qué Kysely:**
@@ -178,11 +189,16 @@ flowchart LR
 - **Qué cubre:** jobs diferidos (`startAfter`), cron, reintentos con backoff, expiración, claves de deduplicación/singleton, cola de fallidos (dead letter). Al vivir en PostgreSQL, un job se puede encolar en la misma transacción que el cambio de negocio, lo que evita perder o duplicar efectos sin agregar un outbox aparte **[Supuesto: verificar en un spike de M1 que el envío transaccional con la conexión de Kysely funciona como esperamos]**.
 - **Contra BullMQ + Redis:** BullMQ es excelente, pero suma un componente de infraestructura (Redis) y su costo y operación. Además pierde la atomicidad con la transacción de negocio. Se justifica si el throughput de jobs supera lo que PostgreSQL maneja con comodidad, algo que el piloto no va a acercarse.
 - **Uso previsto:**
-  - Procesamiento de webhooks: la API verifica la firma, persiste el evento con una clave única del proveedor (deduplicación) y responde rápido; el worker procesa.
+  - Procesamiento de webhooks: la API verifica la firma, separa el lote y resuelve el tenant por cada `entry` (ver "Ruteo de canal sin contexto de tenant", C3), persiste cada evento con una clave única del proveedor (deduplicación) y responde rápido; el worker procesa.
   - Turno del asistente por conversación: un job por mensaje entrante, serializado por conversación con singleton key para no procesar dos mensajes de la misma conversación en paralelo.
   - Recordatorios y confirmaciones: jobs diferidos.
   - Reintentos de envíos al canal y de llamadas al modelo, con tope.
 - **Envoltorio propio fino** (`platform/jobs`): `enqueue`, `schedule`, `registerHandler`, con `organization_id` obligatorio en cada payload. El handler abre la transacción con ese tenant antes de ejecutar. El envoltorio es una abstracción mínima y justificada: centraliza el contexto de tenant y permite cambiar de motor de cola sin tocar módulos.
+- **Condición C8 de la revisión de seguridad (SEC-006), a cumplir en el spike de M1:** las tablas de pg-boss no tienen RLS y son compartidas por todos los tenants. Por eso:
+  - En runtime, pg-boss arranca con `migrate: false` y `createSchema: false`. El esquema de pg-boss lo crea y migra `app_migrator` en el paso de despliegue. `app_runtime` solo tiene DML mínimo sobre ese esquema y arranca sin privilegio `CREATE`.
+  - Los payloads llevan solo `organization_id` e identificadores, validados con esquemas Zod estrictos: nunca texto de mensajes, datos personales, tokens ni prompts. El handler carga los datos bajo RLS. El `organization_id` del payload lo pone el código del sistema desde un contexto verificado, nunca el cliente final ni el modelo.
+  - `singletonKey` y claves de deduplicación siempre prefijadas con `organization_id`.
+  - Retención explícita de jobs completados y fallidos, alineada con US-021.
 
 ### Tiempo real en la bandeja
 
@@ -199,7 +215,7 @@ La bandeja (US-060/061) necesita ver mensajes nuevos sin recargar. **[Propuesta]
 | Nivel | Herramienta | Qué cubre | Cuándo corre |
 | :- | :- | :- | :- |
 | Unit | Vitest | Reglas de dominio puras: disponibilidad, totales, política de autonomía, validación de herramientas | Cada PR |
-| Integración | Vitest + PostgreSQL real con rol `app_runtime` | Repositorios, RLS, **pruebas de aislamiento entre organizaciones por módulo** (US-033), concurrencia de reservas, jobs | Cada PR |
+| Integración | Vitest + PostgreSQL real con rol `app_runtime` | Repositorios, RLS, **pruebas de aislamiento entre organizaciones por módulo** (US-033), pruebas de catálogo de roles y RLS (C2), ruteo de canal por entrada (C3), arranque de pg-boss sin `CREATE` (C8), concurrencia de reservas, jobs | Cada PR |
 | Contrato | Vitest + esquemas Zod | API ↔ panel, herramientas del asistente, adaptadores de canal con payloads de ejemplo sintéticos | Cada PR |
 | E2E | Playwright | Flujos de reserva y derivación (US-161), luego pedidos (US-162) | PR que toque `web` o flujos críticos, y en `main` |
 | Evaluación de IA | Harness propio sobre Vitest (US-160) | Set de conversaciones con resultados esperados | Al cambiar prompts, herramientas o modelo, y programado. Tiene costo por ejecución: el presupuesto depende de ADR-0002 y US-007 |
@@ -233,10 +249,13 @@ La bandeja (US-060/061) necesita ver mensajes nuevos sin recargar. **[Propuesta]
 
 ### Seguridad (para revisión de `security-engineer`)
 
+Revisión preventiva realizada el 2026-12-10: [`docs/security/2026-12-10-revision-adr-0001.md`](../../security/2026-12-10-revision-adr-0001.md), veredicto "Aprobado con condiciones". Este ADR incorpora el diseño de C3 (ruteo de canal) y remite a C2 (línea base de roles y RLS) y C8 (pg-boss). Las demás condiciones (C1 autenticación, C4 webhooks, C5 alta de canal, C6 custodia de tokens, C7 supply chain) se cumplen en los ADR e historias que las implementan.
+
 - Superficie npm: riesgo de supply chain. Lockfile, versiones fijas, auditoría en CI y revisión de nuevas dependencias en cada PR.
-- RLS mal configurada (tabla sin política, rol con bypass, `SET` sin `LOCAL` que se filtra entre requests de un pool) es el riesgo técnico más grave. Mitigaciones: `FORCE RLS`; prueba automática que falle si alguna tabla con `organization_id` no tiene RLS habilitada; contexto por transacción.
+- RLS mal configurada (tabla sin política, rol con bypass, `SET` sin `LOCAL` que se filtra entre requests de un pool) es el riesgo técnico más grave. Mitigaciones: `FORCE RLS`; contexto por transacción; y las pruebas de catálogo de C2 (SEC-005), que reemplazan a la prueba original "toda tabla con `organization_id` tiene RLS". La nueva regla es inversa: toda tabla de los esquemas de aplicación tiene RLS habilitada y forzada salvo una allowlist versionada (`platform.channel_routes`, tablas de pg-boss). Además, toda política cubre `USING` y `WITH CHECK`, las vistas usan `security_invoker = true` y las referencias entre tablas usan FK compuestas `(organization_id, id)`.
+- Ruteo de canal: única consulta sin contexto de tenant, encapsulada en `platform.resolve_channel_route` con dueño dedicado sin bypass (C3, SEC-002).
 - Webhooks: verificar la firma sobre el cuerpo crudo antes de parsear, y deduplicar por ID del proveedor.
-- Jobs: el payload lleva `organization_id`, y el handler debe re-verificar que las entidades referenciadas pertenecen a esa organización (RLS lo garantiza si el contexto se setea correctamente).
+- Jobs: el payload lleva `organization_id` y solo identificadores, y el handler debe re-verificar que las entidades referenciadas pertenecen a esa organización (RLS lo garantiza si el contexto se setea correctamente). Configuración y payloads según C8 (SEC-006).
 - El SPA nunca recibe secretos. La autenticación del panel queda pendiente (H-01).
 
 ### Operación y evolución
