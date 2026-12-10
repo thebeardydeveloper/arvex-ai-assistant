@@ -42,7 +42,7 @@ Las métricas salen de §10 de la visión (tareas realizadas, horas ahorradas, e
 | Turnos y reservas | Recursos (mesas, profesionales, boxes), horarios, disponibilidad, crear/modificar/cancelar, confirmación y recordatorio | P0 |
 | Bandeja con intervención humana | Ver conversaciones, tomar control, devolver al asistente, notas internas | P0 |
 | Gestión de clientes | Ficha básica, historial de conversaciones, reservas y pedidos, consentimiento | P0 |
-| Pedidos y ventas | Catálogo/menú, pedido para retiro o envío, estados del pedido, total calculado de forma determinista. Pago fuera de línea o marcado manual | P1 |
+| Pedidos y ventas | Catálogo/menú, pedido para retiro o envío, estados del pedido, total calculado de forma determinista. Pago fuera del sistema, marcado manualmente (P3: sin pagos online) | P1 |
 | Automatizaciones y acciones programadas | Plantillas predefinidas (recordatorio, confirmación, seguimiento post-visita, aviso de demora) con activación y parámetros | P1 |
 | Tareas y delegación | Tareas asignables a personas o al asistente, con vencimiento, estado y seguimiento | P1 |
 | Reportes y análisis | Panel con indicadores clave y consultas en lenguaje natural sobre datos del negocio | P1 |
@@ -55,24 +55,24 @@ Las métricas salen de §10 de la visión (tareas realizadas, horas ahorradas, e
 - Constructor visual de procesos, automatizaciones creadas por lenguaje natural libre, marketplace, extensiones de terceros.
 - Jerarquías completas en la interfaz (empresas, marcas, departamentos). El modelo de datos las contempla; la interfaz expone organización y sucursales.
 - Canales adicionales: redes sociales, correo, voz, llamadas, apps móviles nativas.
-- Cobro online integrado y facturación electrónica (pendiente de la pregunta P3).
+- Cobro online integrado y facturación electrónica (P3: sin pagos online en fase 1).
 - Billing automático del SaaS y planes autogestionados: durante el piloto se cobra de forma manual, pero el consumo se mide desde el día uno.
 - Inventarios, RR. HH., contabilidad **[Hecho: fuera de prioridades iniciales]**.
 - Internacionalización más allá de Argentina: se diseña para i18n (idioma, moneda, zona horaria) pero solo se implementa es-AR, ARS y `America/Argentina/Buenos_Aires`.
 
-## 4. Decisiones que necesito del propietario
+## 4. Decisiones del propietario
 
-Ordenadas por impacto en el plan. Cada una tiene una recomendación.
+Respuestas de P1 a P5 dadas por el propietario el 2026-12-10 en el hilo del proyecto. Quedan como respuestas a este plan; se registran en `decision-log.md` cuando el plan se apruebe.
 
-| # | Pregunta | Opciones | Recomendación |
+| # | Pregunta | Respuesta | Implicancia para el plan |
 | :- | :- | :- | :- |
-| P1 | ¿Hay negocios piloto concretos (cantidad y rubro)? | Sí / Todavía no | Conseguir 2 a 4 pilotos (al menos uno por rubro) antes de terminar M1. Sin pilotos no se validan H1–H5. |
-| P2 | ¿Canal inicial? | WhatsApp Business Platform / Chat web / Ambos | WhatsApp primero (es el canal real del cliente argentino) y chat web como canal de pruebas interno. Implica alta en Meta, verificación del negocio y costo por mensaje. |
-| P3 | ¿Pagos online en fase 1? | No / Link de pago (p. ej. Mercado Pago) / Integración completa | No en el corte piloto; evaluar link de pago en P1. Reduce riesgo de importes y alcance de seguridad. |
-| P4 | ¿Quién desarrolla y con qué dedicación? | Vos solo con los agentes / Equipo / Mixto | Define los plazos de §8. |
-| P5 | ¿Presupuesto mensual tope para IA e infraestructura durante el piloto? | Monto | Necesario para fijar límites de consumo y elegir proveedor. |
-| P6 | ¿Cuál rubro es el piloto principal? | Gastronomía / Turnos / Ambos | Ambos sobre reservas; si hay que elegir, turnos (menos dependencias: sin pedidos ni importes). |
-| P7 | ¿Aprobás la estrategia técnica de §6 como base para los ADR? | Sí / Con cambios | Sí, como punto de partida; cada ADR vuelve para tu aprobación. |
+| P1 | ¿Hay negocios piloto concretos? | **Sí: una pizzería (gastronomía) y una estética (turnos), del propio propietario.** | Hay un piloto por rubro desde el inicio. Riesgo: al ser negocios propios, validan uso real pero no la adopción por un cliente externo ni la facilidad de incorporación sin acompañamiento. Se agrega US-005 para sumar 1 o 2 pilotos externos antes de decidir la fase 2. |
+| P2 | ¿Canal inicial WhatsApp? | **Sí.** | WhatsApp Business Platform es el canal P0. El chat web queda como canal interno de pruebas (P1). El alta en Meta y la verificación de los dos negocios pasan a M0 (US-006), porque pueden demorar. |
+| P3 | ¿Pagos online en fase 1? | **No.** | Pedidos se cobran fuera del sistema; el pago se marca a mano. US-115 sale de la fase 1. |
+| P4 | ¿Quién desarrolla? | **Los agentes de Claude Code; el propietario supervisa.** | El cuello de botella pasa a ser la revisión y aprobación del propietario, no la escritura de código. Pesan más las pruebas automatizadas, la CI y los veredictos de QA/Security como filtro previo. Se recalibra §8. |
+| P5 | ¿Presupuesto mensual para IA e infraestructura? | **Todavía sin decidir.** | Bloquea fijar límites de consumo y cerrar el ADR de modelos de IA (US-011). Se necesita al menos un rango antes de terminar M0; el ADR presentará costos estimados por escenario para ayudar a decidirlo. |
+| P6 | ¿Rubro piloto principal? | Implícito en P1: **ambos**. | Reservas y turnos sirven a la estética y a las reservas de la pizzería; pedidos (M3) es específico de la pizzería. |
+| P7 | ¿Aprobás la estrategia técnica de §6 como base para los ADR? | Pendiente. | Recomendación: sí, como punto de partida; cada ADR vuelve para tu aprobación. |
 
 ## 5. Hitos
 
@@ -141,7 +141,7 @@ Los precios y condiciones de proveedores (modelos, WhatsApp, hosting) se verific
 
 Estimación muy gruesa, para orientar, no para comprometer.
 
-**Supuestos:** una persona con experiencia full-time, asistida por los agentes de Claude Code; stack conocido por esa persona; sin pagos online; un canal (WhatsApp) más chat web de pruebas.
+**Supuestos:** el código lo escriben los agentes de Claude Code y el propietario revisa y aprueba (P4); el propietario dedica tiempo regular a revisar PR y responder preguntas; sin pagos online (P3); un canal, WhatsApp (P2). Con este modelo, el ritmo depende sobre todo de la velocidad de revisión y aprobación, no de la escritura de código.
 
 | Hito | Rango |
 | :- | :- |
@@ -151,7 +151,7 @@ Estimación muy gruesa, para orientar, no para comprometer.
 | M3 — Resto del MVP | 6 a 10 semanas |
 | M4 — Piloto | 4 a 8 semanas (solapable con M3) |
 
-Total hasta el corte piloto: aproximadamente 3 a 5 meses. MVP completo: aproximadamente 5 a 8 meses. Los mayores factores de variación son la dedicación real (P4), el alta de WhatsApp en Meta y cuánto cambian los requisitos con los pilotos.
+Total hasta el corte piloto: aproximadamente 3 a 5 meses. MVP completo: aproximadamente 5 a 8 meses. Los mayores factores de variación son el tiempo que el propietario puede dedicar a revisar y decidir, el alta de WhatsApp en Meta y cuánto cambian los requisitos con los pilotos. Si la revisión es diaria, los rangos pueden acortarse; si es semanal, se alargan.
 
 ## 9. Backlog propuesto
 
@@ -160,10 +160,13 @@ Formato: épicas (`EP-nn`) con historias (`US-nnn`). Prioridad: **P0** corte pil
 ### M0 — Definición
 
 **EP-01 Descubrimiento y validación** (P0)
-- US-001 Conseguir y acordar condiciones con 2–4 negocios piloto (P0)
+- US-001 Definir con la pizzería y la estética el alcance, las reglas y el período del piloto (P0)
 - US-002 Entrevistar a los pilotos: cómo atienden hoy, volumen, canales, dolores (P0)
 - US-003 Requisitos detallados del corte piloto (`REQ-*` de reservas, clientes, bandeja, conocimiento) (P0)
 - US-004 Definir precio objetivo y costo máximo por negocio para H5 (P1)
+- US-005 Sumar 1 o 2 negocios piloto externos antes de decidir la fase 2 (P1)
+- US-006 Alta en WhatsApp Business Platform y verificación de los dos negocios piloto (P0)
+- US-007 Definir el presupuesto mensual de IA e infraestructura para el piloto (P0, bloquea US-011)
 
 **EP-02 Arquitectura y decisiones técnicas** (P0)
 - US-010 ADR-0001 stack de aplicación y forma de la solución (P0)
@@ -242,7 +245,6 @@ Formato: épicas (`EP-nn`) con historias (`US-nnn`). Prioridad: **P0** corte pil
 - US-112 Cálculo determinista de totales, recargos y zonas de envío (P1)
 - US-113 Estados del pedido y aviso al cliente en cada cambio (P1)
 - US-114 Como empleado, gestiono pedidos en un tablero (P1)
-- US-115 Link de pago (sujeto a P3) (P2)
 
 **EP-13 Automatizaciones y acciones programadas** (P1)
 - US-120 Motor de acciones programadas con reintentos e idempotencia (P1)
@@ -296,6 +298,6 @@ Formato: épicas (`EP-nn`) con historias (`US-nnn`). Prioridad: **P0** corte pil
 
 ## 11. Próximos pasos
 
-1. El propietario revisa este plan, responde P1–P7 y lo aprueba (con o sin cambios).
+1. El propietario responde P7, da un rango para P5 (o lo deja como tarea de M0, US-007) y aprueba el plan (con o sin cambios).
 2. Con el plan aprobado: crear el GitHub Project, labels, milestones y los issues de §9; registrar la aprobación en `docs/decisions/decision-log.md`.
 3. Arrancar M0: EP-01 en paralelo con EP-02 y EP-03.
