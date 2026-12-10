@@ -1,0 +1,8 @@
+# Configuración personal de Claude Code
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Secretos
+.env
+.env.*
+!.env.example
