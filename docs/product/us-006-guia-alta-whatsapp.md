@@ -108,6 +108,34 @@ Alternativa si la App Review se demora: conectar los pilotos a través de un BSP
 
 Solo si el negocio acepta dejar de usar la app en ese número. Hay que eliminar la cuenta de WhatsApp Business en el celular antes de registrarlo en la API. No lo recomiendo para el piloto.
 
+## 4 bis. MCP oficial de Meta: qué puede hacer Claude por vos
+
+Meta publicó el 2026-09-15 el MCP **WhatsApp Business Tools** (beta, despliegue gradual), con soporte oficial para Claude Code **[Hecho]**. Claude actúa con tu identidad, vía OAuth, sobre los portfolios y apps que administrás. Cada llamada queda registrada y el acceso se revoca en Facebook → Configuración → Integraciones comerciales.
+
+| Paso | ¿Lo hace Claude con el MCP? |
+| :- | :- |
+| Crear portfolio, verificación en dos pasos, segundo admin | No, lo hacés vos |
+| Verificación del negocio | Parcial: Claude la consulta y la inicia; los documentos los subís vos |
+| Aceptar los Términos de Servicio de WhatsApp | No, lo hacés vos |
+| Crear la app de Meta; App Review de Tech Provider | No |
+| Agregar número, enviar y validar el código, registrar el número | Sí. El código llega a tu teléfono y me lo pasás |
+| Medio de pago | Parcial. La tarjeta la cargás vos: Claude no ingresa datos de pago |
+| Token permanente (usuario de sistema) | No: Claude te da el link y lo generás vos |
+| Plantillas de mensajes y webhooks | Sí (webhooks recién en M1, cuando exista el servidor) |
+| Coexistencia y nombre visible | La página oficial no lo menciona |
+
+**[Propuesta]:** usarlo después de los pasos 1 a 4, para números, plantillas y webhooks. Antes de registrar un número real, Claude pide confirmación, porque registrarlo en la Cloud API impide la coexistencia después. Meta lo presenta para desarrollo y pruebas: el producto en producción sigue usando la Cloud API directamente.
+
+Instalación (la hacés vos, porque cambia tu configuración e inicia sesión con tu cuenta):
+
+```bash
+claude mcp add --transport http --scope user whatsapp_business_tools https://mcp.facebook.com/whatsapp_business_tools
+```
+
+Después, en Claude Code: `/mcp` → `whatsapp_business_tools` → autenticar.
+
+Fuentes: [documentación del MCP](https://developers.facebook.com/documentation/mcp/whatsapp-business-tools-mcp), [anuncio de Meta](https://developers.facebook.com/blog/post/2026/09/15/whatsapp-business-messaging-mcp-ai-agent/), [conectar un cliente MCP](https://developers.facebook.com/documentation/mcp/connect-an-mcp-client).
+
 ## 5. Qué NO hacer todavía
 
 - No eliminar ni desregistrar el WhatsApp de ningún negocio.
