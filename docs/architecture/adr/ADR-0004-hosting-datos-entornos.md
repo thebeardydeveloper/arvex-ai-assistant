@@ -1,9 +1,9 @@
 # ADR-0004 — Hosting, ubicación de datos y entornos
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado
 - **Fecha:** 2026-12-10
 - **Autor:** software-architect
-- **Aprobación:** pendiente (solo el propietario aprueba; el coordinador lo registra en `docs/decisions/decision-log.md`)
+- **Aprobación:** propietario, 2026-12-13, DEC-0009 (aprobado tal como está, con las recomendaciones del ADR en sus preguntas abiertas y las condiciones de seguridad vigentes)
 - **Requisitos relacionados:** US-013 (hito M0). Implementan: US-150 (entornos y despliegue), US-151 (observabilidad), US-152 (backups y restauración probada). Depende de US-021 (obligaciones de datos personales) para la región definitiva.
 - **Decisiones vigentes aplicadas:** DEC-0003 (plan del MVP; estrategia técnica §6 como base, sin stack aprobado), DEC-0005 (WhatsApp por organización).
 - **Dependencias con otros ADR:** ADR-0001 (propuesto: imagen única con procesos `api` y `worker`, PostgreSQL 18 con RLS y `btree_gist`, pg-boss), ADR-0003 (propuesto: webhook público de Meta, business tokens cifrados con clave maestra en el gestor de secretos), ADR-0002 (proveedor de IA: define otra transferencia internacional).

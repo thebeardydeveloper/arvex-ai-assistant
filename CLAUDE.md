@@ -13,8 +13,8 @@ Registro de decisiones vigentes: `docs/decisions/decision-log.md`. Mapa de la do
 
 ## Estado actual del proyecto
 
-- Fase: descubrimiento y definición. **No hay stack tecnológico, proveedores ni modelos de IA aprobados.** No hay código de producto.
-- No instales dependencias, no elijas stack y no empieces a desarrollar el producto sin una decisión aprobada en `docs/decisions/decision-log.md`.
+- Fase: definición (M0). **Stack, canal WhatsApp, hosting y autenticación aprobados en DEC-0009** (ADR-0001, 0003, 0004 y 0005). **Modelos de IA sin aprobar** (ADR-0002). No hay código de producto.
+- No empieces a desarrollar el producto sin requisitos aprobados para la historia (Definition of Ready) y respetando las condiciones de seguridad de `docs/security/`. No instales dependencias fuera de las aprobadas en los ADR.
 - Propietario y autoridad final: Maxi.
 
 ## Equipo

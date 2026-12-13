@@ -1,9 +1,9 @@
 # ADR-0001 — Stack de aplicación y forma de la solución
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado
 - **Fecha:** 2026-12-10
 - **Autor:** software-architect
-- **Aprobación:** pendiente (solo el propietario aprueba; el coordinador lo registra en `docs/decisions/decision-log.md`)
+- **Aprobación:** propietario, 2026-12-13, DEC-0009 (aprobado tal como está, con las recomendaciones del ADR en sus preguntas abiertas y las condiciones de seguridad vigentes)
 - **Requisitos relacionados:** US-010 (hito M0). No hay `REQ-*` aprobados todavía; se apoya en `docs/product/plan-mvp-fase-1.md` §3, §6, §7 y §8 (DEC-0003).
 - **Dependencias con otros ADR:** ADR-0002 (proveedor de modelos de IA), ADR-0003 (WhatsApp directo vs BSP), ADR-0004 (hosting, ubicación de datos y entornos). Ver §"Dependencias".
 - **Revisión de seguridad:** [`docs/security/2026-12-10-revision-adr-0001.md`](../../security/2026-12-10-revision-adr-0001.md), veredicto "Aprobado con condiciones" (C1–C8).

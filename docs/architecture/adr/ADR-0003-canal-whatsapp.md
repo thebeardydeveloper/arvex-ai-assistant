@@ -1,9 +1,9 @@
 # ADR-0003 — Canal WhatsApp: modelo de integración con WhatsApp Business Platform
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado
 - **Fecha:** 2026-12-10
 - **Autor:** software-architect
-- **Aprobación:** pendiente (solo el propietario aprueba; el coordinador lo registra en `docs/decisions/decision-log.md`)
+- **Aprobación:** propietario, 2026-12-13, DEC-0009 (aprobado tal como está, con las recomendaciones del ADR en sus preguntas abiertas y las condiciones de seguridad vigentes)
 - **Requisitos relacionados:** US-012 (hito M0). Implementan: US-050 (canal WhatsApp), US-052 (plantillas), US-063, US-153 (medición de consumo). Afecta a US-004 (precio) y US-005 (pilotos externos). No hay `REQ-*` aprobados todavía.
 - **Decisiones vigentes aplicadas:** DEC-0003 (canal inicial WhatsApp), DEC-0005 (número configurable por negocio vía Embedded Signup, coexistencia o número nuevo), DEC-0006 (la plataforma paga WhatsApp a Meta y lo cobra dentro de la suscripción), DEC-0007 (sin importar historial ni contactos en coexistencia), DEC-0008 (sin BSP con cargo fijo por número como respaldo por defecto).
 - **Dependencias con otros ADR:** ADR-0001 (propuesto: Fastify `api` + `worker`, pg-boss, RLS, ruteo de canal en `platform.channel_routes`), ADR-0004 (hosting y secretos), ADR-0005 (autenticación del panel: el alta de canal la inicia un usuario autenticado), ADR-0002 (modelos de IA; solo por el costo total por conversación).

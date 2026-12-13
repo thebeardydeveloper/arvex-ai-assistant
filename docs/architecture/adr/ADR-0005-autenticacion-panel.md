@@ -1,9 +1,9 @@
 # ADR-0005 — Autenticación y sesiones del panel
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado
 - **Fecha:** 2026-12-10
 - **Autor:** software-architect
-- **Aprobación:** pendiente (solo el propietario aprueba; el coordinador lo registra en `docs/decisions/decision-log.md`). Requiere revisión de `security-engineer` antes de aprobarse (condición C1).
+- **Aprobación:** propietario, 2026-12-13, DEC-0009 (aprobado tal como está, con las recomendaciones del ADR en sus preguntas abiertas y las condiciones de seguridad vigentes)
 - **Requisitos relacionados:** US-030 (registro y creación de la organización), US-032 (invitaciones y roles), US-033 (aislamiento entre organizaciones), US-034 (auditoría). Resuelve el hallazgo H-01 de ADR-0001 y SEC-001 de `docs/security/2026-12-10-revision-adr-0001.md`. No hay `REQ-*` aprobados todavía.
 - **Decisiones vigentes aplicadas:** DEC-0003 (plan del MVP), DEC-0008 (abre este ADR).
 - **Dependencias con otros ADR:** ADR-0001 (propuesto: Fastify, SPA React, PostgreSQL con RLS por transacción, Kysely, roles de base, C2), ADR-0004 (propuesto: Render, región y secretos), ADR-0003 (el alta de WhatsApp la inicia un usuario autenticado con rol suficiente).
