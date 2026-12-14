@@ -10,6 +10,8 @@
 
 ---
 
+> **Actualización 2026-12-14 (DEC-0010, DEC-0014):** la pizzería piloto no tiene mesas; opera con pedidos para retiro o delivery. Las reservas y turnos del piloto aplican solo a la estética. La pizzería inicia en M2 con consultas y toma de pedido derivada al personal, y pedidos completos (EP-12) es lo primero de M3. Las menciones a reservas de mesa de la pizzería en este documento quedan reemplazadas por estas decisiones.
+
 ## 1. Resumen
 
 La fase 1 entrega el MVP definido en la visión: atención al cliente con IA, turnos y reservas, pedidos y ventas, clientes, automatizaciones programadas, tareas y delegación, reportes y bandeja con intervención humana, para gastronomía y negocios de turnos en Argentina **[Hecho]**.
