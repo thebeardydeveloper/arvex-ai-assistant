@@ -93,7 +93,7 @@ Revisión documental de diseño. No hay código, pruebas ni cuentas de proveedor
 
 1. **Q-SEC-7:** ¿aceptás que el piloto no reciba conversaciones de clientes reales hasta que US-021 concluya (C26), o aceptás el riesgo de forma explícita? Recomendación: esperar a US-021 y adelantarla en paralelo.
 2. **Q-SEC-8:** ¿aprobás límites mensuales en el proveedor por workspace? Propuesta:
-   - M1–M2: `dev` 20, `staging` 20 y `eval-ci` 150;
+   - M1–M2: `dev` 20, `staging` 20 y `eval-ci` 160 (actualizado en la reverificación de la v2: set de 145 casos y benchmark de USD 160);
    - piloto: `prod` 100 con un modelo chico (500 con uno intermedio) y `eval-ci` 30 por mes.
 3. **Q-SEC-9:** ¿aceptás el costo de SEC-047? Implica ADV E con ≥ 50 casos, la corrida ADV completa en cada PR que toque prompts con autonomía habilitada (~USD 3 más 1 a 2 horas de revisión humana) y un holdout de seguridad en cada habilitación. Recomendación: sí.
 4. Pregunta 3 del ADR (región): desde seguridad, **EE. UU. con `us`, sujeta a C26**.
