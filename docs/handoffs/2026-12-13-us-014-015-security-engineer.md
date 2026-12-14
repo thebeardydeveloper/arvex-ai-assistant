@@ -1,5 +1,16 @@
 # Handoff: revisión preventiva de seguridad de US-014 (modelo de dominio) y US-015 (contrato de herramientas)
 
+> **Adenda del 2026-12-14: reverificación de la v2.** Detalle en §10 de `docs/security/2026-12-13-revision-us-014-015.md`.
+>
+> - **Veredictos:** US-014 v2 y US-015 v2 siguen en **Aprobado con observaciones**.
+> - **SEC-026:** en diseño, la objeción **se levanta** y A5 queda aceptable. Como condición de implementación (C18), **sigue vigente**: bloquea las migraciones 0001, 0004 y 0006 hasta tener evidencia de CI y mi reverificación sobre el código.
+> - **SEC-027 a SEC-039:** verificados en diseño. Siguen pendientes Q-SEC-4, Q-SEC-5 y Q-SEC-6 del propietario.
+> - **Observaciones nuevas, todas Bajas:**
+>   - SEC-040: la política sobre `organizations` usa `id`; precondición de `redact_pending_actions`; validación de `settle_platform_spend`; retención del contador de altas.
+>   - SEC-041: `review_status` y `assistant_involved` fallan abiertos.
+>   - SEC-042: comparación estricta de `allowed_link_domains`.
+> - **Pendiente del coordinador:** SEC-026, punto 5 (`CLAUDE.md` o guía de desarrollo), al empezar el desarrollo.
+
 - **Agente:** security-engineer
 - **Fecha:** 2026-12-13
 - **Solicitud / tarea:** Revisión preventiva (paso 4) de `docs/architecture/domain-model.md`, de `docs/architecture/assistant-tools-contract.md` y del handoff del arquitecto. El pedido cubre:
