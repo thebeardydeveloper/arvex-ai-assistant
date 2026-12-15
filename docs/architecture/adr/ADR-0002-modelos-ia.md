@@ -158,7 +158,9 @@ Los valores de Haiku, Sonnet y Opus coinciden con US-007 §2.3 (0,01 / 0,12 / 0,
 | **B. Mixta: chico por defecto, con escalamiento determinista a uno capaz [Condicional]** | Ahorra frente a un intermedio solo; entra en el techo con volumen alto | Dos perfiles que evaluar; reglas de escalamiento que mantener; posibles cambios de tono entre modelos en la misma conversación | ~89 (70/30) | Mal diseñada, permite que el cliente fuerce el modelo caro (abuso de costo). Se mitiga con escalamiento solo por señales del sistema | Alta |
 | C. Elegir ya un intermedio (p. ej. Sonnet 5.5 o GPT-6.2 Sol) sin benchmark | Arranque inmediato; mayor margen de calidad esperado | Contradice la regla de US-011; no entra en el techo con volumen alto; la calidad en español rioplatense igual queda sin medir | 263 | Gastar entre 10 y 20 veces más sin necesidad | Alta, pero el costo hundido no vuelve |
 | D. Fallback activo entre proveedores desde el día uno | Resiste caídas de un proveedor | Duplica evaluación, adaptadores en producción, DPA y análisis de transferencia; el segundo modelo se comporta distinto | +5 % a 10 % por evaluación | Un fallback sin evaluar es peor que derivar a una persona | Alta (se puede agregar después) |
-| E. Modelo abierto autohospedado en GPU propia | Control total; sin transferencia a terceros si se aloja en un país adecuado | Costo fijo de GPU muy superior al techo; operación de inferencia; sin equipo para hacerlo | > 500 fijo **[Supuesto]** | Operativo | Media |
+| E. Modelo abierto autohospedado **en producción** (GPU propia o dedicada) | Control total; sin transferencia a terceros si se aloja en un país adecuado | Costo fijo de GPU muy superior al techo; operación de inferencia; sin equipo para hacerlo | > 500 fijo **[Supuesto]** | Operativo | Media |
+
+**E no es lo mismo que evaluar modelos abiertos.** Correr modelos abiertos **en el benchmark** (localmente o en una GPU alquilada por hora) sí forma parte de esta decisión (§7.6 bis). Hostearlos **en producción** no: requiere su propio ADR.
 | F. Modelo abierto hosteado por API (Together, Fireworks, Groq) **como primario** | Precio bajo; portabilidad (con pesos abiertos se puede cambiar de host); sin dependencia de un laboratorio | Proveedores con rotación frecuente de modelos; caché y retención menos documentadas; sin verificar condiciones de datos | 21–39 | Que el modelo desaparezca del catálogo; condiciones de datos | Alta |
 | G. Gateway de terceros (OpenRouter u otro) o SDK multiproveedor (Vercel AI SDK) en lugar de adaptadores propios | Un solo punto para muchos modelos | **OpenRouter suma otro encargado de datos, otra transferencia y un recargo**; el SDK multiproveedor suma una capa que normaliza (y puede perder) los campos de uso y caché que necesitamos para medir costo exacto; ADR-0001 pide interfaz propia | Recargo [No verificado] | Pérdida de precisión en la medición; más superficie | Media |
 | H. Fine-tuning de un modelo propio | Posible mejora de calidad | Fuera de alcance (US-011); sin datos reales | — | — | — |
@@ -398,6 +400,56 @@ Un candidato aprueba si cumple **los cuatro niveles**.
 - Todo corre en el entorno de evaluación (staging o CI, workspace `eval-ci`), con su propio tope y falla cerrada (C29). **Nunca en producción.**
 - **Antes de la primera corrida tienen que estar cumplidas C28** (workspaces, límites en el proveedor, claves en *environments* protegidos), **C29** y los puntos 1 y 2 de SEC-052 (lint de datos sintéticos; ficha con el identificador exacto del modelo si el candidato es un modelo abierto hosteado).
 - **Modelos abiertos hosteados (SEC-052, punto 2):** si un candidato de la alternativa F gana, su ficha de proveedor agrega el identificador exacto del modelo (sin alias), la cuantización declarada por el host, la licencia de los pesos y el compromiso de versión. Si el host cambia el modelo detrás del mismo nombre, el resultado del set deja de valer.
+
+### 7.6 bis Modelos abiertos en el benchmark (v3, aprobado por el propietario para incorporar al ADR)
+
+Los modelos abiertos se evalúan con **el mismo set, las mismas 3 repeticiones y los mismos umbrales críticos, funcionales y de calidad** que los comerciales (§7.5). Conectan a través del adaptador `openai_compatible` (§8). No hace falta código nuevo en el dominio ni en el orquestador.
+
+**1. Corrida local en hardware del propietario (costo incremental: 0)**
+
+- **Hardware:** Mac con Apple M2 Pro y 32 GB de memoria unificada.
+- **Runtime:** Ollama o LM Studio, con endpoint compatible con OpenAI. **[Hecho, docs de Ollama, 2026-12-15]** Ollama expone `http://localhost:11434/v1/` con `/v1/chat/completions` (herramientas y `response_format`) y `/v1/responses` (sin estado). **`tool_choice` no está soportado en chat completions:** el adaptador emula `toolChoice: 'none'` no enviando herramientas, y lo verifica con una prueba de contrato. LM Studio: **[No verificado en esta sesión]**.
+- **Memoria disponible [Supuesto, no verificado]:** macOS reserva parte de la memoria unificada para el sistema. Se asumen ~20–24 GB útiles para el modelo y la caché KV. Con prompts de ~9.000 tokens, el modelo tiene que pesar ≤ ~20 GB.
+
+Candidatos verificados en la biblioteca de Ollama el 2026-12-15 (todos con la etiqueta *tools*). El tamaño es el de la descarga por defecto:
+
+| Prioridad | Modelo (tag de Ollama) | Parámetros | Tamaño | Licencia | Español | Notas |
+| :- | :- | :- | -: | :- | :- | :- |
+| 1.ª (14B) | `ministral-3:14b` | 14B | 9,1 GB | Apache 2.0 | Sí: la página nombra el español entre sus idiomas | "Native function calling and JSON outputting". La página dice "1 year ago" |
+| 1.ª (MoE liviano) | `gemma4:26b` (MoE, 25,2B totales y 3,8B activos) | 25,2B | 16–19 GB | No indicada en la página | Multilingüe (MMMLU); no lista idiomas | "Native function-calling support"; rápido por tener pocos parámetros activos |
+| 1.ª (20B) | `gpt-oss:20b` | 20B | 14 GB | Apache 2.0 | No indicado | Function calling, structured outputs y esfuerzo de razonamiento configurable |
+| 2.ª (24–32B, más lento) | `mistral-small3.2:24b` | 24B | 15 GB | No indicada en la página | No indicado | "Function calling template is more robust". La página dice "1 year ago" |
+| 2.ª | `qwen3.8:27b` | 27B | 18 GB | No indicada en la página | No indicado | Tools y thinking; el pensamiento viene activo por defecto (desactivable por request); margen de memoria justo |
+| 2.ª | `gemma4:31b` (denso) | 30,7B | 19–20 GB | No indicada en la página | Multilingüe (MMMLU 88,4 %) | El más pesado que entraría; margen de memoria muy justo |
+
+**No verificado:** ninguna fuente oficial publica la **calidad de uso de herramientas en español rioplatense** de estos modelos; la mide el set. Tampoco se verificó la cuantización exacta de cada tag por defecto (Ollama no la muestra en todas las páginas), ni la licencia de Gemma 4, Mistral Small 3.2 y Qwen 3.8. Las guías de terceros advierten que la etiqueta *tools* de Ollama no siempre garantiza que la herramienta funcione: se confirma con una corrida de humo antes del set completo.
+
+**2. GPU alquilada por hora (solo si hace falta)**
+
+- **Cuándo:** solo para un modelo abierto más grande que no entra en 32 GB. Ejemplos verificados: `qwen4:35b-a3b`, de 36–37 GB en Q4_K_M, y `gpt-oss:120b`, de 65 GB. Solo se corre si algún candidato local quedó cerca de aprobar o si ningún modelo chico comercial aprueba.
+- **Costo:** sale del presupuesto de evaluación de §7.6 (USD 160, pregunta 1, todavía pendiente de aprobación), con un tope propuesto de **USD 25** dentro de ese monto. Precio por hora y proveedor de GPU: **[No verificado]**; se cotizan al momento de usarla.
+- **Operación:** instancia efímera que se destruye al terminar. El endpoint queda accesible solo por túnel SSH, sin puerto público. No se cargan claves de proveedores comerciales en la instancia.
+
+**3. Notebook Lenovo X1 Carbon de 8.ª generación (CPU, sin GPU)**
+
+- **Uso exclusivo:** pruebas de integración del adaptador `openai_compatible` contra un servidor real: parseo de `tool_calls`, errores, timeouts, cortocircuito, cálculo de costo con precio 0 y registro en `ai.model_calls`. Modelo de 3–4B, p. ej. `ministral-3:3b` (3,0 GB, Apache 2.0).
+- **No mide calidad** y sus resultados no cuentan para la selección. Son pruebas manuales u opcionales, **no de CI**: G13 se mantiene, y CI usa el `FakeProviderAdapter`.
+- Memoria y CPU exactas del equipo: **[No verificado]**.
+
+**Condiciones de seguridad (consistentes con C29 y C32)**
+
+- **Solo datos sintéticos** (§7.1, con el lint de SEC-052). Nunca datos reales, aunque el modelo corra en hardware propio: el hardware hogareño no tiene los controles de un entorno de la plataforma.
+- **Endpoint local sin exposición a internet:** el servidor escucha solo en `127.0.0.1` (en Ollama, `OLLAMA_HOST` no se cambia a `0.0.0.0`), sin port forwarding ni túneles públicos. En LM Studio, la opción de servir en la red local queda desactivada. **[No verificado en esta sesión]:** la dirección por defecto de cada runtime. Se comprueba al configurar, con una conexión desde otro equipo que tiene que fallar.
+- **Mismo control de entorno que C29:** el harness corre en modo evaluación contra la base de prueba local o de staging, y se niega a arrancar contra producción. Con modelo local no se usa ninguna clave de proveedor comercial.
+- **Registro igual que el resto del benchmark:** modelo y tag exacto, digest de la descarga, cuantización, runtime y versión, hardware, parámetros (contexto, temperatura, pensamiento), latencia medida (p50 y p95 por llamada y por turno) y resultados por caso. Se carga en `platform.ai_price_versions` un precio de 0 con `source = 'local'`, para que la falla cerrada por falta de precio (G4) se cumpla igual.
+
+**Cómo leer los resultados locales**
+
+- **Calidad:** cuenta para decidir si vale la pena evaluar ese modelo abierto en un hosting.
+- **Latencia y costo:** son **informativos**. El M2 Pro no representa el hardware de producción, así que el umbral operativo de §7.5 (p95 ≤ 15 s y costo por conversación) no se aplica para descartar o elegir en la corrida local.
+- **Un resultado local no habilita producción.** La cuantización y el runtime cambian el comportamiento: si un modelo abierto aprueba localmente, se vuelve a correr el set completo en el hosting donde funcionaría (por ejemplo, la alternativa F) antes de considerarlo.
+
+**Producción:** un modelo **autohosteado en producción no es parte de esta decisión.** Requiere su propio ADR, con disponibilidad (redundancia, reinicios, actualizaciones), hosting (nunca hardware hogareño), costo total (GPU fija frente a consumo por token, alternativa E de §5) y seguridad. Se reevalúa solo si el benchmark muestra que un modelo abierto aprueba el set.
 
 ### 7.7 Cuándo se corre después [Propuesta]
 
@@ -709,6 +761,9 @@ El volumen real de conversaciones (US-007, pregunta 2) sigue pendiente y cambia 
 - [G2] Google, *Gemini 3.5 Flash-Lite* (documentación y model card): https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite y https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-flash-lite (vía resultados de búsqueda).
 - [M1] Mistral, *API pricing*: https://docs.mistral.ai/inference/pricing?currency=usd. Sin indicación de nivel ni licencia.
 - [T1] Together AI, *Pricing*: https://www.together.ai/pricing. Serverless, sin fecha de vigencia.
+- [L1] Ollama, *OpenAI compatibility* (consultada el 2026-12-15): https://docs.ollama.com/api/openai-compatibility. `localhost:11434/v1/`; herramientas en chat completions y en Responses; `tool_choice` no soportado en chat completions.
+- [L2] Biblioteca de Ollama (consultada el 2026-12-15): https://ollama.com/library/ministral-3, https://ollama.com/library/gemma4, https://ollama.com/library/gpt-oss, https://ollama.com/library/mistral-small3.2, https://ollama.com/library/qwen3.8, https://ollama.com/library/qwen4/tags y https://ollama.com/search?c=tools. Tamaños, capacidades y licencias según cada página.
+- Fuentes secundarias sobre la confiabilidad de la etiqueta *tools* (no se usaron como hechos): https://www.betterclaw.io/blog/ollama-models-tool-calling-support y https://www.docker.com/blog/local-llm-tool-calling-a-practical-evaluation/
 
 **Fuentes leídas a través de resultados de búsqueda (no abiertas completas):**
 
@@ -727,3 +782,4 @@ El volumen real de conversaciones (US-007, pregunta 2) sigue pendiente y cambia 
 | :- | :- | :- | :- |
 | 2026-12-14 | 1 | Versión inicial (Propuesto) | software-architect |
 | 2026-12-14 | 2 | Incorpora la revisión de seguridad `docs/security/2026-12-14-revision-adr-0002.md` (veredicto: Aprobado con observaciones). **SEC-043/C26** (objeción bloqueante condicionada: ningún dato real antes de US-021): `region` obligatoria y sin `global`; `ProviderRetentionConfig` y ficha de datos verificable (G12, reemplaza el checklist); ventana de historial (G15); minimización de datos de salud (G16) y casos críticos. **SEC-044/C27:** `reservation` obligatoria en `ChatRequest`, verificada por `complete()` para todos los llamadores (turno, resumen, juez, harness), `no_reservation`, lint de importadores, costo y pasos acumulados por `turn_id`. **SEC-045/C28:** workspace o proyecto por entorno con límite en el proveedor, claves en *environments* protegidos, CI sin forks, logs sin claves (G14), conciliación diaria. **SEC-046/C29:** evaluaciones solo en staging o CI; producción sin organización de evaluación. **SEC-047/C30:** ADV E pasa de 35 a 50 (set de 130 a 145 casos), taxonomía OWASP, holdout de seguridad, puerta de despliegue, umbrales críticos solo relajables con revisión de seguridad, reglas del juez. **SEC-048/C31:** escalamiento por función pura, sin la guardia ni `LOOP_DETECTED`, con topes y corte al 80 %. **SEC-049 a SEC-052/C32:** G7 bis y ter, errores no reintentables y cortocircuito, estimador del peor caso, procedencia de los datos sintéticos y modelos abiertos. Benchmark: hasta USD 160. Las preguntas 1 a 3 y Q-SEC-7 a Q-SEC-9 quedan **pendientes del propietario**. Estado: Propuesto | software-architect |
+| 2026-12-15 | 3 | Incorpora lo que el propietario aprobó sumar (vía coordinador): **modelos abiertos en el benchmark** (§7.6 bis), con el mismo set y los mismos umbrales. (1) Corrida local en un Mac M2 Pro con 32 GB, con Ollama o LM Studio y endpoint compatible con OpenAI; candidatos verificados en la biblioteca de Ollama el 2026-12-15: de 14B, MoE o 20B como primera opción (`ministral-3:14b`, `gemma4:26b`, `gpt-oss:20b`) y de 24–32B como segunda (`mistral-small3.2:24b`, `qwen3.8:27b`, `gemma4:31b`); costo incremental 0. (2) GPU alquilada por hora solo para modelos de más de 32 GB, con tope propuesto de USD 25 dentro del presupuesto de evaluación (pregunta 1, todavía pendiente). (3) X1 Carbon de 8.ª generación solo para pruebas de integración del adaptador con un modelo de 3–4B, sin medir calidad y fuera de CI. Condiciones de seguridad consistentes con C29 y C32: solo datos sintéticos, endpoint local sin exposición a internet, registro completo (modelo, digest, cuantización, hardware, latencia) y precio 0 cargado para respetar la falla cerrada. La latencia y el costo locales son informativos, y un resultado local no habilita producción. §5: se aclara que el autohosteo en producción (alternativa E) no es parte de esta decisión y requiere su propio ADR. Nuevas referencias [L1] y [L2]. Estado: Propuesto | software-architect |
